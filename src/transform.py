@@ -172,7 +172,7 @@ def query_freight_value_weight_relationship(database: Engine) -> QueryResult:
     # TODO: Merge items, orders and products tables on 'order_id'/'product_id'.
     # We suggest to use pandas.merge() function.
     # Assign the result to the `data` variable.
-    data = orders.merge(items, on="order_id").merge(products, on="product_id") 
+    data = orders.merge(items, on="order_id").merge(products, on="product_id")
 
     # TODO: Get only delivered orders.
     # Using the previous results from the merge (stored in `data` variable),
@@ -188,7 +188,14 @@ def query_freight_value_weight_relationship(database: Engine) -> QueryResult:
     # look at pandas.DataFrame.groupby() and pandas.DataFrame.agg() for the data
     # transformation.
     # Store the result in the `aggregations` variable.
-    aggregations = delivered.groupby("order_id").
+    aggregations = (
+        delivered
+        .groupby("order_id", as_index= False)
+        .agg(
+            freight_value=("freight_value", "sum"),
+            product_weight_g=("product_weight_g", "sum")
+        )
+    )
 
     # Keep the code below as it is, this will return the result from
     # `aggregations` variable with the corresponding name and format.
@@ -236,9 +243,10 @@ def query_orders_per_day_and_holidays_2017(database: Engine) -> QueryResult:
     # each day.
     # Assign the result to the `order_purchase_ammount_per_date` variable.
     order_purchase_amount_per_date = (
-        filtered_dates["order_purchase_timestamp"]
-        .dt.date.value_counts()
-        .reset_index()
+        filtered_dates
+        .assign(date=filtered_dates["order_purchase_timestamp"].dt.date)
+        .groupby("date", as_index=False)
+        .agg(order_count=("order_id", "count"))
     )
 
     # TODO: Creating a dataframe with the result. Assign it to `result_df` variable.
